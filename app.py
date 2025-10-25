@@ -10,7 +10,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # Whisper の利用可否を環境変数で制御
-USE_WHISPER = os.getenv("USE_WHISPER", "true").lower() == "true"
+USE_WHISPER = os.getenv("USE_WHISPER", "false").lower() == "true"
 if USE_WHISPER:
     try:
         import whisper
@@ -97,17 +97,20 @@ async def generate_tts_edge_async(text, lang, output_path):
             'ja': 'ja-JP-NanamiNeural',
             'en': 'en-US-JennyNeural',
             'zh-cn': 'zh-CN-XiaoxiaoNeural',
+            'zh-tw': 'zh-TW-HsiaoChenNeural',
             'ko': 'ko-KR-SunHiNeural',
             'es': 'es-ES-ElviraNeural',
             'fr': 'fr-FR-DeniseNeural',
             'de': 'de-DE-KatjaNeural',
+            'it': 'it-IT-ElsaNeural',
+            'vi': 'vi-VN-HoaiMyNeural',
             'pt': 'pt-PT-RaquelNeural',
             'ru': 'ru-RU-SvetlanaNeural',
             'id': 'id-ID-GadisNeural',
             'tl': 'fil-PH-BlessicaNeural',
             'hi': 'hi-IN-SwaraNeural',
             'my': 'my-MM-NilarNeural',
-            'ne': 'ne-NP-HemkalaNeural'
+            'ne': 'ne-NP-HemkalaNeural',
         }
         voice = voice_map.get(lang, 'en-US-JennyNeural')
         
@@ -213,13 +216,14 @@ def translate_tts():
                 "translated_text": translated_text
             }), 500
 
-        # 古いmp3を整理（最新5つだけ残す）
+        # 古いmp3を整理（最新3つだけ残す）
         mp3_files = sorted(glob.glob("static/*.mp3"), key=os.path.getmtime, reverse=True)
-        for old_file in mp3_files[5:]:
+        for old_file in mp3_files[3:]:
             try:
                 os.remove(old_file)
-            except Exception:
-                pass
+                logger.info(f"🗑️ 古い音声ファイルを削除: {old_file}")
+            except Exception as e:
+                logger.warning(f"⚠️ ファイル削除失敗: {old_file} - {e}")
 
         return jsonify({
             "recognized_text": recognized_text,

@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>音声翻訳アプリ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px 0;
+    }
+    .main-container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    .app-header {
+      background: white;
+      color: #667eea;
+      padding: 1.5rem;
+      text-align: center;
+      font-size: 1.8rem;
+      font-weight: bold;
+      border-radius: 1rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      margin-bottom: 2rem;
+    }
+    .card {
+      border-radius: 1rem;
+      border: none;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+    .nav-tabs .nav-link {
+      border-radius: 0.5rem 0.5rem 0 0;
+      font-weight: 600;
+    }
+    .nav-tabs .nav-link.active {
+      background: #667eea;
+      color: white;
+    }
+    .btn-record {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      border: none;
+      color: white;
+      font-weight: 600;
+    }
+    .btn-record:hover {
+      opacity: 0.9;
+      color: white;
+    }
+    .btn-stop {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      border: none;
+      color: white;
+      font-weight: 600;
+    }
+    .btn-stop:hover {
+      opacity: 0.9;
+      color: white;
+    }
+    .btn-translate {
+      background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+      border: none;
+      color: white;
+      font-weight: 600;
+    }
+    .btn-translate:hover {
+      opacity: 0.9;
+      color: white;
+    }
+    .result-box {
+      background: #f8f9fa;
+      border-radius: 0.75rem;
+      padding: 1rem;
+      min-height: 80px;
+      margin-bottom: 1rem;
+    }
+    .error-box {
+      background: #f8d7da;
+      border: 1px solid #f5c2c7;
+      color: #842029;
+      padding: 1rem;
+      border-radius: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 0.5rem 1rem;
+      border-radius: 2rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+    .recording {
+      background: #f5576c;
+      color: white;
+      animation: pulse 1.5s infinite;
+    }
+    .processing {
+      background: #4facfe;
+      color: white;
+    }
+    .success {
+      background: #43e97b;
+      color: white;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    #textInput {
+      font-size: 1.1rem;
+      border-radius: 0.75rem;
+    }
+    .file-upload-label {
+      cursor: pointer;
+      padding: 1rem;
+      border: 2px dashed #667eea;
+      border-radius: 0.75rem;
+      text-align: center;
+      transition: all 0.3s;
+    }
+    .file-upload-label:hover {
+      background: #f0f0ff;
+      border-color: #f5576c;
+    }
+  </style>
+</head>
+<body>
+
+<div class="main-container">
+  <div class="app-header">
+    🎙️ 音声翻訳アプリ
+  </div>
+
+  <div class="card">
+    <div class="card-body p-4">
+      
+      <!-- 言語選択 -->
+      <div class="mb-4">
+        <label for="target_lang" class="form-label fw-bold">翻訳先の言語</label>
+        <select id="target_lang" class="form-select form-select-lg">
+          <option value="en">🇺🇸 英語</option>
+          <option value="ja">🇯🇵 日本語</option>          
+          <option value="zh-cn">🇨🇳 中国語（簡体字）</option>
+          <option value="zh-tw">🇹🇼 中国語（繁体字）</option>
+          <option value="ko">🇰🇷 韓国語</option>
+          <option value="es">🇪🇸 スペイン語</option>
+          <option value="fr">🇫🇷 フランス語</option>
+          <option value="de">🇩🇪 ドイツ語</option>
+          <option value="it">🇮🇹 イタリア語</option>
+          <option value="vi">🇻🇳 ベトナム語</option>
+          <option value="pt">🇧🇷 ポルトガル語</option>
+          <option value="ru">🇷🇺 ロシア語</option>
+          <option value="id">🇮🇩 インドネシア語</option>
+          <option value="tl">🇵🇭 フィリピン語</option>
+          <option value="hi">🇮🇳 ヒンディー語</option>
+          <option value="my">🇲🇲 ミャンマー語</option>
+          <option value="ne">🇳🇵 ネパール語</option>
+
+        </select>
+      </div>
+
+      <!-- タブ -->
+      <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="text-tab" data-bs-toggle="tab" data-bs-target="#text-panel" type="button">
+            ⌨️ テキスト入力
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="record-tab" data-bs-toggle="tab" data-bs-target="#record-panel" type="button">
+            🎤 録音
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="file-tab" data-bs-toggle="tab" data-bs-target="#file-panel" type="button">
+            📁 ファイル
+          </button>
+        </li>
+      </ul>
+
+      <!-- タブコンテンツ -->
+      <div class="tab-content">
+        
+        <!-- テキスト入力パネル -->
+        <div class="tab-pane fade show active" id="text-panel">
+          <textarea id="textInput" class="form-control mb-3" rows="4" placeholder="翻訳したいテキストを入力してください..."></textarea>
+          <button class="btn btn-translate btn-lg w-100" onclick="translateText()">
+            🌐 翻訳する
+          </button>
+        </div>
+
+        <!-- 録音パネル -->
+        <div class="tab-pane fade" id="record-panel">
+          <div class="d-grid gap-3">
+            <button class="btn btn-record btn-lg" onclick="startRecording()">
+              🎤 録音開始
+            </button>
+            <button class="btn btn-stop btn-lg" onclick="stopRecording()">
+              ⏹️ 録音停止
+            </button>
+          </div>
+        </div>
+
+        <!-- ファイルアップロードパネル -->
+        <div class="tab-pane fade" id="file-panel">
+          <label for="audioFile" class="file-upload-label w-100">
+            <div class="fs-1 mb-2">📁</div>
+            <div class="fw-bold">音声ファイルを選択</div>
+            <div class="text-muted small">WAV, MP3, M4A など</div>
+          </label>
+          <input type="file" id="audioFile" accept="audio/*" style="display: none;" onchange="uploadAudioFile()">
+        </div>
+
+      </div>
+
+      <!-- ステータス -->
+      <div class="text-center mt-3">
+        <span id="status" class="status-badge" style="display: none;"></span>
+      </div>
+
+      <!-- エラー表示 -->
+      <div id="error-container"></div>
+
+      <!-- 結果 -->
+      <div class="mt-4">
+        <h6 class="fw-bold mb-2">📝 認識結果</h6>
+        <div class="result-box" id="recognized">ここに認識結果が表示されます</div>
+
+        <h6 class="fw-bold mb-2">🌐 翻訳結果</h6>
+        <div class="result-box" id="translated">ここに翻訳結果が表示されます</div>
+
+        <h6 class="fw-bold mb-2">🔊 音声</h6>
+        <audio id="audio" controls class="w-100" style="display: none;"></audio>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+let mediaRecorder;
+let audioChunks = [];
+
+function showError(message) {
+  const errorContainer = document.getElementById("error-container");
+  errorContainer.innerHTML = `
+    <div class="error-box">
+      <strong>⚠️ エラー:</strong><br>
+      ${message}
+    </div>
+  `;
+  console.error("エラー:", message);
+}
+
+function clearError() {
+  document.getElementById("error-container").innerHTML = "";
+}
+
+function showStatus(text, className) {
+  const status = document.getElementById("status");
+  status.textContent = text;
+  status.className = "status-badge " + className;
+  status.style.display = "inline-block";
+}
+
+function hideStatus() {
+  document.getElementById("status").style.display = "none";
+}
+
+// テキスト翻訳
+async function translateText() {
+  const text = document.getElementById("textInput").value.trim();
+  if (!text) {
+    showError("テキストを入力してください");
+    return;
+  }
+
+  try {
+    clearError();
+    showStatus("⏳ 翻訳中...", "processing");
+
+    const formData = new FormData();
+    formData.append("text", text);
+    formData.append("target_lang", document.getElementById("target_lang").value);
+
+    const res = await fetch("/api/translate_tts", { 
+      method: "POST", 
+      body: formData 
+    });
+
+    await handleResponse(res);
+
+  } catch (err) {
+    hideStatus();
+    showError(err.message);
+  }
+}
+
+// 録音開始
+async function startRecording() {
+  try {
+    clearError();
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaRecorder = new MediaRecorder(stream);
+    audioChunks = [];
+
+    mediaRecorder.ondataavailable = e => {
+      if (e.data.size > 0) audioChunks.push(e.data);
+    };
+
+    mediaRecorder.start();
+    showStatus("🎙️ 録音中...", "recording");
+  } catch (err) {
+    showError("マイクへのアクセスが拒否されました: " + err.message);
+    hideStatus();
+  }
+}
+
+// 録音停止
+function stopRecording() {
+  if (!mediaRecorder) {
+    showError("録音が開始されていません");
+    return;
+  }
+  
+  mediaRecorder.stop();
+  mediaRecorder.onstop = async () => {
+    try {
+      showStatus("⏳ 処理中...", "processing");
+      clearError();
+      
+      mediaRecorder.stream.getTracks().forEach(track => track.stop());
+
+      const blob = new Blob(audioChunks, { type: "audio/wav" });
+      const formData = new FormData();
+      formData.append("audio", blob, `recording_${Date.now()}.wav`);
+      formData.append("target_lang", document.getElementById("target_lang").value);
+
+      const res = await fetch("/api/translate_tts", { 
+        method: "POST", 
+        body: formData 
+      });
+
+      await handleResponse(res);
+
+    } catch (err) {
+      hideStatus();
+      showError(err.message);
+    }
+  };
+}
+
+// ファイルアップロード
+async function uploadAudioFile() {
+  const fileInput = document.getElementById("audioFile");
+  const file = fileInput.files[0];
+  
+  if (!file) return;
+
+  try {
+    clearError();
+    showStatus("⏳ 処理中...", "processing");
+
+    const formData = new FormData();
+    formData.append("audio", file);
+    formData.append("target_lang", document.getElementById("target_lang").value);
+
+    const res = await fetch("/api/translate_tts", { 
+      method: "POST", 
+      body: formData 
+    });
+
+    await handleResponse(res);
+
+  } catch (err) {
+    hideStatus();
+    showError(err.message);
+  } finally {
+    fileInput.value = "";
+  }
+}
+
+// レスポンス処理
+async function handleResponse(res) {
+  const responseText = await res.text();
+  console.log("レスポンス:", responseText);
+
+  let data;
+  try {
+    data = JSON.parse(responseText);
+  } catch (parseErr) {
+    throw new Error("サーバーからの応答が不正です:\n" + responseText.substring(0, 200));
+  }
+
+  if (!res.ok) {
+    throw new Error(data.error || `サーバーエラー (${res.status})`);
+  }
+
+  // 成功時の処理
+  showStatus("✅ 完了", "success");
+  document.getElementById("recognized").textContent = data.recognized_text || "(認識結果なし)";
+  document.getElementById("translated").textContent = data.translated_text || "(翻訳結果なし)";
+
+  if (data.audio_file) {
+    const audioElem = document.getElementById("audio");
+    audioElem.src = data.audio_file + "?t=" + new Date().getTime();
+    audioElem.style.display = "block";
+    
+    audioElem.onerror = () => {
+      showError("音声ファイルの読み込みに失敗しました");
+    };
+    
+    try {
+      await audioElem.play();
+    } catch (playErr) {
+      console.warn("自動再生失敗:", playErr.message);
+    }
+  }
+
+  setTimeout(hideStatus, 3000);
+}
+</script>
+</body>
+</html>
